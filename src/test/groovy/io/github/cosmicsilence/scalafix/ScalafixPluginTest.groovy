@@ -537,6 +537,7 @@ class ScalafixPluginTest extends Specification {
     private static boolean taskPredicate(Object obj, String name) {
         if (obj instanceof Task) return obj.name == name
         if (obj instanceof TaskProvider) return obj.name == name
+        if (obj instanceof String) return obj == name
         return false
     }
 }
