@@ -15,8 +15,8 @@ import static scalafix.interfaces.ScalafixMainMode.IN_PLACE
 /** Gradle plugin for running Scalafix */
 class ScalafixPlugin implements Plugin<Project> {
 
+    static final String EXT_RULES_CONFIGURATION = "scalafix"
     private static final String EXTENSION = "scalafix"
-    private static final String EXT_RULES_CONFIGURATION = "scalafix"
     private static final String TASK_GROUP = "scalafix"
     private static final String FIX_TASK = "scalafix"
     private static final String CHECK_TASK = "checkScalafix"
@@ -61,7 +61,7 @@ class ScalafixPlugin implements Plugin<Project> {
                 it.description = "Configures the SemanticDB Scala compiler for '${ss.name}'"
                 it.scalaVersion.set(project.provider({ resolveScalaVersion(scalaSourceSet) }))
                 it.semanticDbVersion = extension.semanticdb.version.orNull
-                it.sourceSet = scalaSourceSet
+                it.sourceSetName.set(scalaSourceSet.name)
                 it.onlyIf { configureSemanticDb.getOrElse(false) }
             })
             scalaSourceSet.getCompileTask().dependsOn semanticDbTask

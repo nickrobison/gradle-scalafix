@@ -56,7 +56,7 @@ class ScalafixExtension {
         semanticdb = project.objects.newInstance(SemanticdbParameters, project)
     }
 
-    private RegularFile locateConfigFile(Project project) {
+    private static RegularFile locateConfigFile(Project project) {
         RegularFile configFile = project.layout.projectDirectory.file(DEFAULT_CONFIG_FILE)
         return (configFile.asFile.exists() && configFile.asFile.isFile()) ? configFile : null
     }

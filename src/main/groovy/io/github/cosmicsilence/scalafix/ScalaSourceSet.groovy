@@ -2,6 +2,7 @@ package io.github.cosmicsilence.scalafix
 
 import groovy.transform.Memoized
 import org.gradle.api.Project
+import org.gradle.api.file.FileCollection
 import org.gradle.api.file.SourceDirectorySet
 import org.gradle.api.tasks.ScalaRuntime
 import org.gradle.api.tasks.SourceSet

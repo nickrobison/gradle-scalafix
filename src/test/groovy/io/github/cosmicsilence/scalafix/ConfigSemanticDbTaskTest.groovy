@@ -1,3 +1,4 @@
+//file:noinspection ConfigurationAvoidance
 package io.github.cosmicsilence.scalafix
 
 import org.gradle.api.Project
@@ -23,8 +24,8 @@ class ConfigSemanticDbTaskTest extends Specification {
         ScalaCompile compileTask = project.tasks.compileScala
         SourceSet ss = project.sourceSets.main
         Task task = project.tasks.create('config', ConfigSemanticDbTask, {
-            sourceSet = new ScalaSourceSet(project, ss)
-            scalaVersion = '2.13.15'
+            sourceSetName.set(ss.name)
+            scalaVersion.set('2.13.15')
         })
 
         when:
@@ -46,8 +47,8 @@ class ConfigSemanticDbTaskTest extends Specification {
         ScalaCompile compileTask = project.tasks.compileScala
         SourceSet ss = project.sourceSets.main
         Task task = project.tasks.create('config', ConfigSemanticDbTask, {
-            sourceSet = new ScalaSourceSet(project, ss)
-            scalaVersion = '2.13.15'
+            sourceSetName.set(ss.name)
+            scalaVersion.set('2.13.15')
             semanticDbVersion = semanticdbVersion
         })
 
@@ -69,8 +70,8 @@ class ConfigSemanticDbTaskTest extends Specification {
         ScalaCompile compileTask = project.tasks.compileScala
         SourceSet ss = project.sourceSets.main
         Task task = project.tasks.create('config', ConfigSemanticDbTask, {
-            sourceSet = new ScalaSourceSet(project, ss)
-            scalaVersion = '3.3.1'
+            sourceSetName.set(ss.name)
+            scalaVersion.set('3.3.1')
         })
 
         when:
@@ -91,8 +92,10 @@ class ConfigSemanticDbTaskTest extends Specification {
 
             repositories { mavenCentral() }
 
-            tasks.withType(ScalaCompile) {
-                scalaCompileOptions.additionalParameters = COMPILER_OPTS
+            tasks.withType(ScalaCompile).tap {
+                configureEach {
+                    scalaCompileOptions.additionalParameters = COMPILER_OPTS
+                }
             }
         }
 
