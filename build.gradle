@@ -7,12 +7,12 @@ buildscript {
 plugins {
     id 'groovy'
     id 'java-gradle-plugin'
-    id 'org.ajoberstar.stutter' version '0.7.3'
-    id 'org.ajoberstar.reckon' version '0.18.1'
+    id 'org.ajoberstar.stutter' version '2.0.1'
+    id 'org.ajoberstar.reckon' version '2.0.0'
     id 'com.gradle.plugin-publish' version '1.2.1'
 }
 
-group 'io.github.cosmicsilence'
+group = 'io.github.cosmicsilence'
 
 repositories {
     mavenCentral()
@@ -37,11 +37,11 @@ dependencyLocking {
     lockAllConfigurations()
 }
 
-tasks.withType(Test) {
+tasks.withType(Test).configureEach {
     useJUnitPlatform()
     testLogging {
-        events "passed", "skipped", "failed"
-        exceptionFormat "full"
+        events = ["passed", "skipped", "failed"]
+        exceptionFormat = "full"
     }
 }
 
