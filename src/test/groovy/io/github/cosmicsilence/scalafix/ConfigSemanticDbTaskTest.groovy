@@ -26,6 +26,8 @@ class ConfigSemanticDbTaskTest extends Specification {
         Task task = project.tasks.create('config', ConfigSemanticDbTask, {
             sourceSetName.set(ss.name)
             scalaVersion.set('2.13.15')
+            it.compileTask.set(compileTask)
+            it.projectDirectory.set(project.layout.projectDirectory)
         })
 
         when:
@@ -50,6 +52,8 @@ class ConfigSemanticDbTaskTest extends Specification {
             sourceSetName.set(ss.name)
             scalaVersion.set('2.13.15')
             semanticDbVersion = semanticdbVersion
+            it.compileTask.set(compileTask)
+            it.projectDirectory.set(project.layout.projectDirectory)
         })
 
         when:
@@ -72,6 +76,8 @@ class ConfigSemanticDbTaskTest extends Specification {
         Task task = project.tasks.create('config', ConfigSemanticDbTask, {
             sourceSetName.set(ss.name)
             scalaVersion.set('3.3.1')
+            it.compileTask.set(compileTask)
+            it.projectDirectory.set(project.layout.projectDirectory)
         })
 
         when:

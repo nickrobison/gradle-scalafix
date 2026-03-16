@@ -2,6 +2,9 @@ package io.github.cosmicsilence.scalafix
 
 import io.github.cosmicsilence.compat.GradleCompat
 import org.gradle.api.GradleException
+import org.gradle.api.artifacts.ConfigurationContainer
+import org.gradle.api.artifacts.dsl.DependencyHandler
+import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.logging.Logger
 import org.gradle.api.logging.Logging
@@ -12,11 +15,10 @@ import scalafix.interfaces.Scalafix
 import scalafix.interfaces.ScalafixMainMode
 import scalafix.interfaces.ScalafixRule
 
+import javax.inject.Inject
 import java.nio.file.Paths
 
-import static io.github.cosmicsilence.scalafix.ScalafixPlugin.EXT_RULES_CONFIGURATION
-
-class ScalafixTask extends SourceTask {
+abstract class ScalafixTask extends SourceTask {
 
     private static final Logger logger = Logging.getLogger(ScalafixTask)
 
@@ -48,56 +50,63 @@ class ScalafixTask extends SourceTask {
     @Internal
     Boolean semanticDbConfigured
 
+    @InputFiles
+    abstract ConfigurableFileCollection getExternalRulesClasspath()
+
+    @Inject
+    abstract DependencyHandler getDependencies()
+
+    @Inject
+    abstract ConfigurationContainer getConfigurations()
+
     @TaskAction
     void run() {
         def sourcePaths = source.collect { it.toPath() }
         def configFilePath = java.util.Optional.ofNullable(configFile.orNull).map { it.asFile.toPath() }
-        project.configurations.named(EXT_RULES_CONFIGURATION).configure { extRulesConfiguration ->
-            def scalafixCliCoordinates = ScalafixProps.getScalafixCliArtifactCoordinates(scalaVersion.get())
+        def scalafixCliCoordinates = ScalafixProps.getScalafixCliArtifactCoordinates(scalaVersion.get())
 
-            logger.info(
-                    """Running Scalafix with the following arguments:
-                  | - Mode: ${mode}
-                  | - Config file: ${configFilePath}
-                  | - Scalafix cli artifact: ${scalafixCliCoordinates}
-                  | - External rules classpath: ${extRulesConfiguration.asPath}
-                  | - Rules: ${rules.orNull}
-                  | - Scala version: ${scalaVersion.get()}
-                  | - Scalac options: ${compileOptions.orNull}
-                  | - Source root: ${sourceRoot}
-                  | - Sources: ${sourcePaths}
-                  | - Classpath: ${classpath.orNull}
-                  |""".stripMargin())
+        logger.info(
+                """Running Scalafix with the following arguments:
+              | - Mode: ${mode}
+              | - Config file: ${configFilePath}
+              | - Scalafix cli artifact: ${scalafixCliCoordinates}
+              | - External rules classpath: ${externalRulesClasspath.asPath}
+              | - Rules: ${rules.orNull}
+              | - Scala version: ${scalaVersion.get()}
+              | - Scalac options: ${compileOptions.orNull}
+              | - Source root: ${sourceRoot}
+              | - Sources: ${sourcePaths}
+              | - Classpath: ${classpath.orNull}
+              |""".stripMargin())
 
-            def scalafixClassloader = Classloaders.forScalafixCli(project, scalafixCliCoordinates)
-            def externalRulesClassloader = Classloaders.forExternalRules(extRulesConfiguration, scalafixClassloader)
-            def scalafixArgs = Scalafix.classloadInstance(scalafixClassloader)
-                    .newArguments()
-                    .withMode(mode)
-                    .withConfig(configFilePath)
-                    .withRules(rules.getOrElse([]))
-                    .withSourceroot(Paths.get(sourceRoot))
-                    .withPaths(sourcePaths)
-                    .withToolClasspath(externalRulesClassloader)
-                    .withClasspath(classpath.getOrElse([]).collect { Paths.get(it) })
-                    .withScalaVersion(scalaVersion.get())
-                    .withScalacOptions(compileOptions.getOrElse([]))
+        def scalafixClassloader = Classloaders.forScalafixCli(dependencies, configurations, scalafixCliCoordinates)
+        def externalRulesClassloader = Classloaders.forExternalRules(externalRulesClasspath, scalafixClassloader)
+        def scalafixArgs = Scalafix.classloadInstance(scalafixClassloader)
+                .newArguments()
+                .withMode(mode)
+                .withConfig(configFilePath)
+                .withRules(rules.getOrElse([]))
+                .withSourceroot(Paths.get(sourceRoot))
+                .withPaths(sourcePaths)
+                .withToolClasspath(externalRulesClassloader)
+                .withClasspath(classpath.getOrElse([]).collect { Paths.get(it) })
+                .withScalaVersion(scalaVersion.get())
+                .withScalacOptions(compileOptions.getOrElse([]))
 
-            logger.info(
-                    """Scalafix rules:
-                  | - Available: ${scalafixArgs.availableRules().collect { it.name() }}
-                  | - That will run: ${scalafixArgs.rulesThatWillRun().collect { it.name() }}
-                  |""".stripMargin())
+        logger.info(
+                """Scalafix rules:
+              | - Available: ${scalafixArgs.availableRules().collect { it.name() }}
+              | - That will run: ${scalafixArgs.rulesThatWillRun().collect { it.name() }}
+              |""".stripMargin())
 
-            if (!scalafixArgs.rulesThatWillRun().empty) {
-                assertSemanticDbIsConfigured(scalafixArgs.rulesThatWillRun())
+        if (!scalafixArgs.rulesThatWillRun().empty) {
+            assertSemanticDbIsConfigured(scalafixArgs.rulesThatWillRun())
 
-                logger.quiet("Running Scalafix on ${sourcePaths.size} Scala source file(s)")
-                def errors = scalafixArgs.run()
-                if (errors.size() > 0) throw new ScalafixFailed(errors)
-            } else {
-                logger.warn("No Scalafix rules to run")
-            }
+            logger.quiet("Running Scalafix on ${sourcePaths.size} Scala source file(s)")
+            def errors = scalafixArgs.run()
+            if (errors.size() > 0) throw new ScalafixFailed(errors)
+        } else {
+            logger.warn("No Scalafix rules to run")
         }
     }
 

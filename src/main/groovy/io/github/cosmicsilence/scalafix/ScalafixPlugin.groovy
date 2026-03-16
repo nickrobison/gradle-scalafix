@@ -62,6 +62,8 @@ class ScalafixPlugin implements Plugin<Project> {
                 it.scalaVersion.set(project.provider({ resolveScalaVersion(scalaSourceSet) }))
                 it.semanticDbVersion = extension.semanticdb.version.orNull
                 it.sourceSetName.set(scalaSourceSet.name)
+                it.compileTask.set(scalaSourceSet.getCompileTask())
+                it.projectDirectory.set(project.layout.projectDirectory)
                 it.onlyIf { configureSemanticDb.getOrElse(false) }
             })
             scalaSourceSet.getCompileTask().dependsOn semanticDbTask
@@ -88,24 +90,25 @@ class ScalafixPlugin implements Plugin<Project> {
                 include(extension.includes.get())
                 exclude(extension.excludes.get())
             }
-            configFile = extension.configFile
-            rules.set(project.provider({
+            it.configFile = extension.configFile
+            it.rules.set(project.provider({
                 String prop = project.findProperty(RULES_PROPERTY) ?: ''
                 prop.split('\\s*,\\s*').findAll { !it.empty }.toList()
             }))
-            mode = taskMode
-            scalaVersion.set(project.provider({ resolveScalaVersion(sourceSet) }))
-            classpath.set(project.provider({ sourceSet.getFullClasspath().collect { it.path } }))
-            compileOptions.set(project.provider({ sourceSet.getCompilerOptions() }))
-            semanticDbConfigured = extension.semanticdb.autoConfigure.get()
+            it.mode = taskMode
+            it.scalaVersion.set(project.provider({ resolveScalaVersion(sourceSet) }))
+            it.classpath.set(project.provider({ sourceSet.getFullClasspath().collect { it.path } }))
+            it.compileOptions.set(project.provider({ sourceSet.getCompilerOptions() }))
+            it.semanticDbConfigured = extension.semanticdb.autoConfigure.get()
+            it.externalRulesClasspath.from(extRulesConfiguration)
+            it.dependsOn extRulesConfiguration
 
             if (extension.semanticdb.autoConfigure.get()) {
                 // Auto-configures the SemanticDB compiler plugin and triggers compilation only if the Scalafix
                 // task gets configured (meaning it will run).
                 configureSemanticDb.set(true)
-                dependsOn sourceSet.getCompileTask()
+                it.dependsOn sourceSet.getCompileTask()
             }
-            dependsOn extRulesConfiguration
         })
 
         return taskName
